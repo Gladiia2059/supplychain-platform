@@ -112,19 +112,59 @@ tr:hover td{background:#fafbfc}
 .todo .item b{font-size:16px;margin-right:4px}
 .module-desc{background:#eef6ff;border-left:4px solid #3498db;border-radius:4px;padding:10px 14px;font-size:12px;color:#555;margin-bottom:14px;line-height:1.7}
 .module-desc b{color:#2980b9}
+/* ===== 角色与权限 ===== */
+body.role-staff [data-admin]{display:none!important}
+.login-mask{position:fixed;inset:0;background:linear-gradient(135deg,#1f2d3d 0%,#34495e 100%);z-index:200;display:flex;justify-content:center;align-items:center}
+.login-box{background:#fff;border-radius:10px;padding:28px 32px;width:460px;max-width:92vw;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.login-box h2{font-size:18px;color:#1f2d3d;text-align:center;margin-bottom:6px}
+.login-box .tip{font-size:12px;color:#95a5a6;text-align:center;margin-bottom:18px}
+.role-card{border:2px solid #e5e7eb;border-radius:8px;padding:12px 14px;margin-bottom:10px;cursor:pointer;display:flex;gap:12px;align-items:center;background:#fff}
+.role-card:hover{border-color:#3498db;background:#f5fbff}
+.role-card .ico{font-size:24px}
+.role-card .t{font-size:13.5px;font-weight:600;color:#2c3e50}
+.role-card .d{font-size:11.5px;color:#95a5a6;margin-top:3px;line-height:1.5}
+.pwd-row{margin-top:14px;display:flex;gap:8px}
+.pwd-row input{flex:1}
+.user-chip{font-size:12px;color:#9fb3c8;margin-right:4px}
+.user-chip b{color:#fff}
+#roleTag{padding:2px 9px;border-radius:10px;font-size:11px;background:#2980b9;color:#fff;margin-left:8px;vertical-align:middle}
+#roleTag.admin{background:#9b59b6}
 </style>
 </head>
 <body>
+<div class="login-mask" id="loginMask">
+  <div class="login-box">
+    <h2>🏭 企业内部供应链运营管理平台</h2>
+    <div class="tip">请选择登录身份 —— 不同身份可见菜单与可执行操作不同</div>
+    <div class="role-card" data-r="admin" onclick="selectRole('admin')">
+      <span class="ico">👔</span>
+      <div><div class="t">管理员 / 供应链主管</div>
+      <div class="d">全部权限：审批领料申请、领料出库、库存台账维护、MRP 计划生成、工单管理、送料单管理、数据导入导出/重置</div></div>
+    </div>
+    <div class="role-card" data-r="staff" onclick="selectRole('staff')">
+      <span class="ico">🧑‍🏭</span>
+      <div><div class="t">普通员工 / 车间操作员</div>
+      <div class="d">查看数据 · 录入历史需求并运行预测 · 提交领料申请 · 工单开工/完工报工 · 送料单发料/签收（审批与出库由管理员完成）</div></div>
+    </div>
+    <div class="pwd-row">
+      <input id="loginPwd" type="password" placeholder="管理员密码（演示用 admin123，员工无需密码）" onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="btn" onclick="doLogin()">登录</button>
+    </div>
+    <div class="hint" style="margin-top:10px;text-align:center">演示账号：管理员密码 admin123 ｜ 员工免密登录</div>
+  </div>
+</div>
 <header>
   <div class="logo">
     <span class="icon">🏭</span>
     <div><h1>企业内部供应链运营管理平台</h1><div class="sub">Internal Supply Chain Operation Platform · 需求预测 · 库存 · 领料 · 生产 · 配送</div></div>
   </div>
   <div class="btns">
-    <button onclick="exportData()">导出备份</button>
-    <button onclick="document.getElementById('importFile').click()">导入数据</button>
+    <span class="user-chip">当前用户：<b id="userName">未登录</b><span id="roleTag">—</span></span>
+    <button onclick="logout()">切换账号</button>
+    <button data-admin onclick="exportData()">导出备份</button>
+    <button data-admin onclick="document.getElementById('importFile').click()">导入数据</button>
     <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
-    <button onclick="resetData()" style="background:#e74c3c">清空重置</button>
+    <button data-admin onclick="resetData()" style="background:#e74c3c">清空重置</button>
   </div>
 </header>
 <nav id="nav">
@@ -141,6 +181,7 @@ tr:hover td{background:#fafbfc}
   <!-- 工作台 -->
   <div class="page active" id="page-home">
     <div class="module-desc"><b>平台定位：</b>公司内部供应链协同平台，围绕“需求预测 → 物料需求计划 → 领料申请/审批/出库 → 车间配送 → 生产工单 → 完工入库”组织企业内部物料与生产协同，全过程数据自动传递。</div>
+    <div class="module-desc" id="roleBanner" style="background:#fff7e6;border-left-color:#e67e22"></div>
     <div class="grid6" id="homeKpi"></div>
     <div class="card" style="margin-top:14px"><h3>待办提醒 <span class="hint">点击可直接跳转处理</span></h3><div class="todo" id="homeTodo"></div></div>
     <div class="card"><h3>业务流程指引</h3>
@@ -154,7 +195,7 @@ tr:hover td{background:#fafbfc}
     </div>
     <div class="card"><h3>快捷操作 <span class="hint">首次使用可一键填充示例数据</span></h3>
       <div class="toolbar">
-        <button class="btn purple" onclick="seedDemo()">一键填充示例数据</button>
+        <button data-admin class="btn purple" onclick="seedDemo()">一键填充示例数据</button>
         <button class="btn green" onclick="switchTab('forecast')">去需求预测</button>
         <button class="btn" onclick="switchTab('mrp')">去物料需求计划</button>
         <button class="btn orange" onclick="switchTab('pick')">去领料管理</button>
@@ -169,7 +210,7 @@ tr:hover td{background:#fafbfc}
       <h3>历史需求数据 <span class="io">输入：产品、月份、需求量</span></h3>
       <div class="toolbar">
         <button class="btn green" onclick="openSale()">+ 新增历史数据</button>
-        <button class="btn purple" onclick="seedSales()">一键填充历史数据</button>
+        <button data-admin class="btn purple" onclick="seedSales()">一键填充历史数据</button>
       </div>
       <table id="salesTable"><thead><tr><th>产品</th><th>月份</th><th>需求量</th><th>操作</th></tr></thead><tbody></tbody></table>
     </div>
@@ -196,7 +237,7 @@ tr:hover td{background:#fafbfc}
     <div class="grid3" id="invKpi"></div>
     <div class="card" style="margin-top:14px">
       <h3>库存台账 <span class="io">当前库存低于安全库存即为预警</span></h3>
-      <div class="toolbar"><button class="btn green" onclick="openInv()">+ 新增物料库存</button></div>
+      <div class="toolbar"><button data-admin class="btn green" onclick="openInv()">+ 新增物料库存</button></div>
       <table id="invTable"><thead><tr><th>物料</th><th>当前库存</th><th>安全库存</th><th>库存状态</th><th>操作</th></tr></thead><tbody></tbody></table>
     </div>
     <div class="card"><h3>库存水平对比</h3><div id="invChart" class="chart"></div></div>
@@ -208,8 +249,8 @@ tr:hover td{background:#fafbfc}
     <div class="card">
       <h3>物料需求计划 <span class="io">净需求 = 工单需求 + 安全库存 − 当前库存</span></h3>
       <div class="toolbar">
-        <button class="btn purple" onclick="genMrp()">按工单+库存自动生成计划</button>
-        <button class="btn green" onclick="openPlan()">+ 手动新增计划</button>
+        <button data-admin class="btn purple" onclick="genMrp()">按工单+库存自动生成计划</button>
+        <button data-admin class="btn green" onclick="openPlan()">+ 手动新增计划</button>
       </div>
       <table id="planTable"><thead><tr><th>物料</th><th>工单需求</th><th>当前库存</th><th>安全库存</th><th>净需求</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
     </div>
@@ -237,7 +278,7 @@ tr:hover td{background:#fafbfc}
     <div class="grid3" id="prodKpi"></div>
     <div class="card" style="margin-top:14px">
       <h3>生产工单 <span class="io">待生产 → 生产中 → 已完工（自动入库）</span></h3>
-      <div class="toolbar"><button class="btn green" onclick="openProd()">+ 新建工单</button></div>
+      <div class="toolbar"><button data-admin class="btn green" onclick="openProd()">+ 新建工单</button></div>
       <table id="prodTable"><thead><tr><th>工单号</th><th>产品</th><th>计划数量</th><th>产线</th><th>计划交期</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
     </div>
     <div class="grid2">
@@ -252,7 +293,7 @@ tr:hover td{background:#fafbfc}
     <div class="grid3" id="deliKpi"></div>
     <div class="card" style="margin-top:14px">
       <h3>车间送料单 <span class="io">领料出库后自动生成 · 待发料 → 配送中 → 已送达</span></h3>
-      <div class="toolbar"><button class="btn green" onclick="openDeli()">+ 新建送料单</button></div>
+      <div class="toolbar"><button data-admin class="btn green" onclick="openDeli()">+ 新建送料单</button></div>
       <table id="deliTable"><thead><tr><th>送料单号</th><th>关联领料单</th><th>物料</th><th>数量</th><th>送料对象</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
     </div>
     <div class="grid2">
@@ -291,12 +332,37 @@ function kpi(num,lbl,color){return '<div class="kpi"><div class="num" style="col
 function badge(status){const m={待审批:'pending',已批准:'approved',已驳回:'reject',已出库:'done',待生产:'new',生产中:'prod',已完工:'done',待发料:'new',配送中:'ship',已送达:'done',待执行:'new',已转申请:'done',充足:'ok',预警:'pending',缺货:'warn'};return '<span class="badge '+(m[status]||'draft')+'">'+esc(status)+'</span>';}
 function showModal(h){document.getElementById('modalBody').innerHTML=h;document.getElementById('modalMask').style.display='flex';}
 function closeModal(){document.getElementById('modalMask').style.display='none';}
+// ===================== 角色与权限 =====================
+let ROLE='',USER='',selRole='';
+function isAdmin(){return ROLE==='admin';}
+function needAdmin(){if(!isAdmin()){alert('该操作需要管理员（供应链主管）权限，请点击右上角「切换账号」以管理员身份登录');return false;}return true;}
+function selectRole(r){selRole=r;document.querySelectorAll('.role-card').forEach(c=>{const on=c.dataset.r===r;c.style.borderColor=on?'#3498db':'#e5e7eb';c.style.background=on?'#f5fbff':'#fff';});}
+function doLogin(){
+  if(!selRole){alert('请先选择登录身份');return;}
+  if(selRole==='admin'&&document.getElementById('loginPwd').value!=='admin123'){alert('管理员密码错误（演示密码 admin123）');return;}
+  ROLE=selRole;USER=ROLE==='admin'?'管理员（供应链主管）':'普通员工（车间操作员）';
+  document.getElementById('loginPwd').value='';
+  document.getElementById('loginMask').style.display='none';
+  renderAll();
+}
+function logout(){ROLE='';USER='';selRole='';document.body.classList.remove('role-admin','role-staff');document.getElementById('loginMask').style.display='flex';renderAll();}
+function applyRole(){
+  document.body.classList.toggle('role-admin',ROLE==='admin');
+  document.body.classList.toggle('role-staff',ROLE==='staff');
+  const n=document.getElementById('userName'),t=document.getElementById('roleTag');
+  if(n)n.textContent=USER||'未登录';
+  if(t){t.textContent=ROLE==='admin'?'管理员':(ROLE==='staff'?'普通员工':'—');t.className=ROLE==='admin'?'admin':'';}
+  const b=document.getElementById('roleBanner');
+  if(b&&ROLE)b.innerHTML='<b>当前身份：</b>'+(isAdmin()?'管理员（供应链主管）':'普通员工（车间操作员）')+'　<b>可操作范围：</b>'+
+    (isAdmin()?'全部模块 —— 审批领料、领料出库、库存台账维护、MRP 计划生成、工单管理、送料单管理、数据导入导出与重置':
+    '查看各模块数据 · 录入需求历史并运行预测 · 提交领料申请 · 工单开工/完工报工 · 送料单发料/签收（审批与出库由管理员完成）');
+}
 function echartsOk(){return typeof echarts!=='undefined'&&echarts;}
 function chart(id,opt){if(!echartsOk())return;const el=document.getElementById(id);if(!el)return;const c=echarts.getInstanceByDom(el)||echarts.init(el);c.setOption(opt,true);}
-function delRow(key,id){if(confirm('确定删除该记录吗？')){DB[key]=DB[key].filter(x=>x.id!==id);save();renderAll();}}
+function delRow(key,id){if(!needAdmin())return;if(confirm('确定删除该记录吗？')){DB[key]=DB[key].filter(x=>x.id!==id);save();renderAll();}}
 function addMonths(ym,k){let p=ym.split('-');let yy=Number(p[0]),mm=Number(p[1]);mm+=k;yy+=Math.floor((mm-1)/12);mm=((mm-1)%12+12)%12+1;return yy+'-'+String(mm).padStart(2,'0');}
 function switchTab(name){document.querySelectorAll('#nav .tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));renderAll();}
-function renderAll(){renderHome();renderSales();renderForecast();renderInventory();renderMrp();renderPick();renderProduction();renderDelivery();renderDashboard();}
+function renderAll(){renderHome();renderSales();renderForecast();renderInventory();renderMrp();renderPick();renderProduction();renderDelivery();renderDashboard();applyRole();}
 
 // ===================== 1. 工作台 =====================
 function renderHome(){
@@ -338,6 +404,7 @@ function saveSale(){
   save();closeModal();renderAll();
 }
 function seedSales(){
+  if(!needAdmin())return;
   const prods=['A产品-电子元器件','B产品-包装材料','C产品-五金配件'];
   const base=[120,90,70];
   prods.forEach((p,pi)=>{for(let m=5;m>=0;m--){const month=addMonths(today().slice(0,7),-m);const q=Math.max(10,Math.round(base[pi]*(1+(5-m)*0.04)+Math.random()*10-5));DB.sales.push({id:uid('s'),product:p,month:month,qty:q});}});
@@ -346,7 +413,7 @@ function seedSales(){
 function renderSales(){
   const tb=document.querySelector('#salesTable tbody');tb.innerHTML='';
   DB.sales.slice().sort((a,b)=>a.product===b.product?(a.month<b.month?-1:1):(a.product<b.product?-1:1)).forEach(s=>{
-    tb.innerHTML+='<tr><td>'+esc(s.product)+'</td><td>'+esc(s.month)+'</td><td>'+s.qty+'</td><td><button class="btn red" onclick="delRow(\'sales\',\''+s.id+'\')">删除</button></td></tr>';
+    tb.innerHTML+='<tr><td>'+esc(s.product)+'</td><td>'+esc(s.month)+'</td><td>'+s.qty+'</td><td>'+(isAdmin()?'<button class="btn red" onclick="delRow(\'sales\',\''+s.id+'\')">删除</button>':'<span class="hint">只读</span>')+'</td></tr>';
   });
   const sel=document.getElementById('fc_prod');
   if(sel){const set=[...new Set(DB.sales.map(s=>s.product))];const cur=sel.value;sel.innerHTML=set.length?set.map(p=>'<option>'+esc(p)+'</option>').join(''):'<option value="">请先录入历史数据</option>';if(set.indexOf(cur)>=0)sel.value=cur;}
@@ -374,7 +441,7 @@ function runForecast(){
 function renderForecast(){
   const tb=document.querySelector('#fcTable tbody');tb.innerHTML='';
   DB.forecasts.forEach(f=>{
-    tb.innerHTML+='<tr><td>'+esc(f.product)+'</td><td>'+esc(f.month)+'</td><td><b>'+f.qty+'</b></td><td>'+esc(f.method)+'</td><td>'+esc(f.date)+'</td><td><button class="btn red" onclick="delRow(\'forecasts\',\''+f.id+'\')">删除</button></td></tr>';
+    tb.innerHTML+='<tr><td>'+esc(f.product)+'</td><td>'+esc(f.month)+'</td><td><b>'+f.qty+'</b></td><td>'+esc(f.method)+'</td><td>'+esc(f.date)+'</td><td>'+(isAdmin()?'<button class="btn red" onclick="delRow(\'forecasts\',\''+f.id+'\')">删除</button>':'<span class="hint">只读</span>')+'</td></tr>';
   });
   const agg={};DB.forecasts.forEach(f=>{agg[f.product]=Math.max(agg[f.product]||0,Number(f.qty)||0);});
   chart('fcChart',{title:{text:'各产品最高期预测需求量',textStyle:{fontSize:12}},tooltip:{trigger:'axis'},grid:{left:50,right:20,top:35,bottom:60},xAxis:{type:'category',data:Object.keys(agg),axisLabel:{fontSize:10,rotate:15}},yAxis:{type:'value'},series:[{type:'bar',name:'预测需求量',data:Object.values(agg),itemStyle:{color:'#3498db'},itemStyle:{color:'#3498db'}}]});
@@ -382,7 +449,7 @@ function renderForecast(){
 
 // ===================== 3. 库存监控 =====================
 function invStatus(i){const c=Number(i.current),s=Number(i.safety);if(c<=0)return '缺货';if(c<s)return '预警';return '充足';}
-function openInv(id){
+function openInv(id){if(!needAdmin())return;
   const it=id?DB.inventories.find(x=>x.id===id):null;
   showModal('<h3>'+(it?'修改物料库存':'新增物料库存')+'</h3>'+
     '<div class="row"><label>物料/产品</label><input id="i_prod" value="'+(it?esc(it.product):'')+'" placeholder="如 A产品-电子元器件"></div>'+
@@ -390,7 +457,7 @@ function openInv(id){
     '<div class="row"><label>安全库存</label><input id="i_safe" type="number" value="'+(it?it.safety:'')+'"></div>'+
     '<div class="foot"><button class="btn green" onclick="saveInv(\''+(it?it.id:'')+'\')">保存</button> <button class="btn gray" onclick="closeModal()">取消</button></div>');
 }
-function saveInv(id){
+function saveInv(id){if(!needAdmin())return;
   const p=document.getElementById('i_prod').value.trim();
   const c=Number(document.getElementById('i_cur').value)||0;
   const s=Number(document.getElementById('i_safe').value)||0;
@@ -403,7 +470,7 @@ function renderInventory(){
   const tb=document.querySelector('#invTable tbody');tb.innerHTML='';
   DB.inventories.forEach(i=>{
     tb.innerHTML+='<tr><td>'+esc(i.product)+'</td><td>'+i.current+'</td><td>'+i.safety+'</td><td>'+badge(invStatus(i))+'</td>'+
-    '<td><button class="btn" onclick="openInv(\''+i.id+'\')">编辑</button> <button class="btn red" onclick="delRow(\'inventories\',\''+i.id+'\')">删除</button></td></tr>';
+    '<td>'+(isAdmin()?'<button class="btn" onclick="openInv(\''+i.id+'\')">编辑</button> <button class="btn red" onclick="delRow(\'inventories\',\''+i.id+'\')">删除</button>':'<span class="hint">只读 · 管理员维护</span>')+'</td></tr>';
   });
   const warn=DB.inventories.filter(i=>invStatus(i)!=='充足').length;
   const total=DB.inventories.reduce((a,i)=>a+Number(i.current||0),0);
@@ -413,6 +480,7 @@ function renderInventory(){
 
 // ===================== 4. 物料需求计划 =====================
 function genMrp(){
+  if(!needAdmin())return;
   const prods=[];DB.workorders.forEach(w=>{if(prods.indexOf(w.product)<0)prods.push(w.product);});DB.inventories.forEach(i=>{if(prods.indexOf(i.product)<0)prods.push(i.product);});
   if(!prods.length){alert('请先录入生产工单或库存数据');return;}
   let added=0;
@@ -426,13 +494,13 @@ function genMrp(){
   });
   save();renderAll();alert('物料需求计划已生成（新增 '+added+' 条）');
 }
-function openPlan(){
+function openPlan(){if(!needAdmin())return;
   showModal('<h3>手动新增物料需求计划</h3>'+
     '<div class="row"><label>物料</label><input id="m_prod" placeholder="如 A产品-电子元器件"></div>'+
     '<div class="row"><label>需求数量</label><input id="m_net" type="number"></div>'+
     '<div class="foot"><button class="btn green" onclick="savePlan()">保存</button> <button class="btn gray" onclick="closeModal()">取消</button></div>');
 }
-function savePlan(){
+function savePlan(){if(!needAdmin())return;
   const p=document.getElementById('m_prod').value.trim();
   const n=Number(document.getElementById('m_net').value)||0;
   if(!p||n<=0){alert('请填写物料与净需求');return;}
@@ -449,7 +517,7 @@ function renderMrp(){
   const tb=document.querySelector('#planTable tbody');tb.innerHTML='';
   DB.plans.forEach(p=>{
     tb.innerHTML+='<tr><td>'+esc(p.product)+'</td><td>'+p.demand+'</td><td>'+p.current+'</td><td>'+p.safety+'</td><td><b>'+p.net+'</b></td><td>'+badge(p.status)+'</td>'+
-    '<td>'+(p.status==='待执行'?'<button class="btn" onclick="planToPick(\''+p.id+'\')">转领料申请</button> ':'')+'<button class="btn red" onclick="delRow(\'plans\',\''+p.id+'\')">删除</button></td></tr>';
+    '<td>'+(p.status==='待执行'?'<button class="btn" onclick="planToPick(\''+p.id+'\')">转领料申请</button> ':'')+(isAdmin()?'<button class="btn red" onclick="delRow(\'plans\',\''+p.id+'\')">删除</button>':'')+'</td></tr>';
   });
   chart('planChart',{title:{text:'各物料净需求',textStyle:{fontSize:12}},tooltip:{trigger:'axis'},grid:{left:50,right:20,top:35,bottom:60},xAxis:{type:'category',data:DB.plans.map(p=>p.product),axisLabel:{fontSize:10,rotate:15}},yAxis:{type:'value'},series:[{type:'bar',name:'净需求',data:DB.plans.map(p=>p.net),itemStyle:{color:'#9b59b6'}}]});
 }
@@ -472,8 +540,8 @@ function savePick(){
   DB.picks.push({id:uid('k'),no:'LL'+String(DB.picks.length+1).padStart(3,'0'),dept:dept,material:mat,qty:q,wo:document.getElementById('k_wo').value.trim()||'—',need:document.getElementById('k_need').value||today(),status:'待审批',date:today()});
   save();closeModal();renderAll();
 }
-function pickApprove(id,st){const k=DB.picks.find(x=>x.id===id);if(k){k.status=st;k.appDate=today();save();renderAll();}}
-function pickOut(id){
+function pickApprove(id,st){if(!needAdmin())return;const k=DB.picks.find(x=>x.id===id);if(k){k.status=st;k.appDate=today();save();renderAll();}}
+function pickOut(id){if(!needAdmin())return;
   const k=DB.picks.find(x=>x.id===id);if(!k)return;
   const inv=DB.inventories.find(i=>i.product===k.material);
   const cur=inv?Number(inv.current):0;
@@ -487,9 +555,13 @@ function renderPick(){
   const tb=document.querySelector('#pickTable tbody');tb.innerHTML='';
   DB.picks.forEach(k=>{
     let act='';
-    if(k.status==='待审批')act='<button class="btn green" onclick="pickApprove(\''+k.id+'\',\'已批准\')">批准</button> <button class="btn red" onclick="pickApprove(\''+k.id+'\',\'已驳回\')">驳回</button> ';
-    else if(k.status==='已批准')act='<button class="btn orange" onclick="pickOut(\''+k.id+'\')">领料出库</button> ';
-    act+='<button class="btn gray" onclick="delRow(\'picks\',\''+k.id+'\')">删除</button>';
+    if(isAdmin()){
+      if(k.status==='待审批')act='<button class="btn green" onclick="pickApprove(\''+k.id+'\',\'已批准\')">批准</button> <button class="btn red" onclick="pickApprove(\''+k.id+'\',\'已驳回\')">驳回</button> ';
+      else if(k.status==='已批准')act='<button class="btn orange" onclick="pickOut(\''+k.id+'\')">领料出库</button> ';
+      act+='<button class="btn gray" onclick="delRow(\'picks\',\''+k.id+'\')">删除</button>';
+    }else{
+      act='<span class="hint">'+(k.status==='待审批'?'等待管理员审批':(k.status==='已批准'?'已批准，待仓库出库':(k.status==='已出库'?'已出库完成':'已驳回')))+'</span>';
+    }
     tb.innerHTML+='<tr><td>'+esc(k.no)+'</td><td>'+esc(k.dept)+'</td><td>'+esc(k.material)+'</td><td>'+k.qty+'</td><td>'+esc(k.wo)+'</td><td>'+esc(k.need)+'</td><td>'+badge(k.status)+'</td><td>'+act+'</td></tr>';
   });
   document.getElementById('pickKpi').innerHTML=
@@ -501,7 +573,7 @@ function renderPick(){
 }
 
 // ===================== 6. 生产管理 =====================
-function openProd(){
+function openProd(){if(!needAdmin())return;
   showModal('<h3>新建生产工单</h3>'+
     '<div class="row"><label>产品</label><input id="w_prod" placeholder="如 A产品-电子元器件"></div>'+
     '<div class="row"><label>计划数量</label><input id="w_qty" type="number"></div>'+
@@ -509,7 +581,7 @@ function openProd(){
     '<div class="row"><label>计划交期</label><input id="w_due" type="date" value="'+today()+'"></div>'+
     '<div class="foot"><button class="btn green" onclick="saveProd()">保存</button> <button class="btn gray" onclick="closeModal()">取消</button></div>');
 }
-function saveProd(){
+function saveProd(){if(!needAdmin())return;
   const p=document.getElementById('w_prod').value.trim();
   const q=Number(document.getElementById('w_qty').value)||0;
   if(!p||q<=0){alert('请填写产品与计划数量');return;}
@@ -534,7 +606,7 @@ function renderProduction(){
     let act='';
     if(w.status==='待生产')act='<button class="btn" onclick="prodAdvance(\''+w.id+'\')">开工</button> ';
     else if(w.status==='生产中')act='<button class="btn orange" onclick="prodAdvance(\''+w.id+'\')">完工入库</button> ';
-    act+='<button class="btn red" onclick="delRow(\'workorders\',\''+w.id+'\')">删除</button>';
+    if(isAdmin())act+='<button class="btn red" onclick="delRow(\'workorders\',\''+w.id+'\')">删除</button>';
     tb.innerHTML+='<tr><td>'+esc(w.no)+'</td><td>'+esc(w.product)+'</td><td>'+w.qty+'</td><td>'+esc(w.line)+'</td><td>'+esc(w.due)+'</td><td>'+badge(w.status)+'</td><td>'+act+'</td></tr>';
   });
   const doing=DB.workorders.filter(w=>w.status==='生产中').length;
@@ -547,7 +619,7 @@ function renderProduction(){
 }
 
 // ===================== 7. 车间配送 =====================
-function openDeli(){
+function openDeli(){if(!needAdmin())return;
   showModal('<h3>新建车间送料单</h3>'+
     '<div class="row"><label>关联领料单</label><input id="g_pick" placeholder="如 LL001"></div>'+
     '<div class="row"><label>物料</label><input id="g_mat" placeholder="如 A产品-电子元器件"></div>'+
@@ -555,7 +627,7 @@ function openDeli(){
     '<div class="row"><label>送料对象</label><input id="g_tar" placeholder="如 总装车间"></div>'+
     '<div class="foot"><button class="btn green" onclick="saveDeli()">保存</button> <button class="btn gray" onclick="closeModal()">取消</button></div>');
 }
-function saveDeli(){
+function saveDeli(){if(!needAdmin())return;
   const m=document.getElementById('g_mat').value.trim();
   const q=Number(document.getElementById('g_qty').value)||0;
   if(!m||q<=0){alert('请填写物料与数量');return;}
@@ -574,7 +646,7 @@ function renderDelivery(){
     let act='';
     if(d.status==='待发料')act='<button class="btn" onclick="deliAdvance(\''+d.id+'\')">发料</button> ';
     else if(d.status==='配送中')act='<button class="btn orange" onclick="deliAdvance(\''+d.id+'\')">送达签收</button> ';
-    act+='<button class="btn red" onclick="delRow(\'deliveries\',\''+d.id+'\')">删除</button>';
+    if(isAdmin())act+='<button class="btn red" onclick="delRow(\'deliveries\',\''+d.id+'\')">删除</button>';
     tb.innerHTML+='<tr><td>'+esc(d.no)+'</td><td>'+esc(d.pickNo)+'</td><td>'+esc(d.material)+'</td><td>'+d.qty+'</td><td>'+esc(d.target)+'</td><td>'+badge(d.status)+'</td><td>'+act+'</td></tr>';
   });
   const moving=DB.deliveries.filter(d=>d.status==='配送中').length;
@@ -604,6 +676,7 @@ function renderDashboard(){
 
 // ===================== 示例数据 / 导入导出 =====================
 function seedDemo(){
+  if(!needAdmin())return;
   if(!confirm('将清空并按示例填充数据（3个产品、6个月历史、库存、工单、领料单、送料单），继续？'))return;
   DB={sales:[],forecasts:[],inventories:[],workorders:[],plans:[],picks:[],deliveries:[]};
   const prods=['A产品-电子元器件','B产品-包装材料','C产品-五金配件'];
@@ -616,11 +689,12 @@ function seedDemo(){
   save();renderAll();alert('示例数据已填充，可依次体验各模块');
 }
 function exportData(){const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='供应链内部平台数据备份.json';a.click();}
-function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{DB=Object.assign(JSON.parse(JSON.stringify(EMPTY)),JSON.parse(r.result));save();renderAll();alert('导入成功');}catch(err){alert('文件格式错误');}};r.readAsText(f);}
-function resetData(){if(confirm('将清空全部数据，操作不可恢复！')){DB=JSON.parse(JSON.stringify(EMPTY));save();renderAll();}}
+function importData(e){if(!needAdmin())return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{DB=Object.assign(JSON.parse(JSON.stringify(EMPTY)),JSON.parse(r.result));save();renderAll();alert('导入成功');}catch(err){alert('文件格式错误');}};r.readAsText(f);}
+function resetData(){if(!needAdmin())return;if(confirm('将清空全部数据，操作不可恢复！')){DB=JSON.parse(JSON.stringify(EMPTY));save();renderAll();}}
 
 // ===================== 初始化 =====================
 load();
+document.getElementById('loginMask').style.display='flex';
 document.querySelectorAll('#nav .tab').forEach(t=>t.addEventListener('click',()=>switchTab(t.dataset.tab)));
 document.getElementById('modalMask').addEventListener('click',e=>{if(e.target.id==='modalMask')closeModal();});
 renderAll();
